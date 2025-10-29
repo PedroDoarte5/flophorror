@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fuga Sombria - Jogo de Terror</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #ff003c;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border: 3px solid #ff003c;
+            box-shadow: 0 0 30px #ff003c;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: rgba(10, 10, 20, 0.95);
+            text-align: center;
+            z-index: 10;
+            padding: 2%;
+        }
+
+        #characterSelectionScreen {
+            display: none;
+        }
+
+        #gameOverScreen {
+            display: none;
+        }
+
+        h1 {
+            font-size: 5vw;
+            margin-bottom: 2vh;
+            text-shadow: 0 0 15px #ff003c;
+            color: #ff003c;
+        }
+
+        h2 {
+            font-size: 3vw;
+            margin: 2vh 0;
+            color: #ff6b9d;
+            text-shadow: 0 0 10px #ff003c;
+        }
+
+        p {
+            font-size: 1.5vw;
+            margin: 1vh 0;
+            color: #ff6b9d;
+        }
+
+        button {
+            background-color: #500000;
+            color: #ff003c;
+            border: 2px solid #ff003c;
+            padding: 2vh 4vw;
+            font-size: 1.5vw;
+            margin-top: 3vh;
+            cursor: pointer;
+            text-shadow: 0 0 5px #ff003c;
+            box-shadow: 0 0 15px #ff003c;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background-color: #700000;
+            transform: scale(1.05);
+        }
+
+        #score {
+            position: absolute;
+            top: 2vh;
+            left: 2vw;
+            color: #ff003c;
+            font-size: 2vw;
+            text-shadow: 0 0 10px #ff003c;
+            z-index: 5;
+        }
+
+        #lives {
+            position: absolute;
+            top: 2vh;
+            right: 2vw;
+            color: #ff003c;
+            font-size: 2vw;
+            text-shadow: 0 0 10px #ff003c;
+            z-index: 5;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 2vh;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            color: #ff6b9d;
+            font-size: 1.2vw;
+            z-index: 5;
+        }
+
+        .selection-container {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin: 2vh 0;
+        }
+
+        .selection-box {
+            width: 45%;
+            padding: 2%;
+            border: 2px solid #ff003c;
+            border-radius: 10px;
+            background-color: rgba(80, 0, 0, 0.3);
+        }
+
+        .character-options, .villain-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2vw;
+            margin-top: 2vh;
+        }
+
+        .character-option, .villain-option {
+            width: 12vw;
+            height: 12vw;
+            border: 2px solid #500000;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #200000;
+            position: relative;
+        }
+
+        .character-option:hover, .villain-option:hover {
+            border-color: #ff003c;
+            transform: scale(1.05);
+        }
+
+        .character-option.selected, .villain-option.selected {
+            border-color: #ff003c;
+            box-shadow: 0 0 15px #ff003c;
+            transform: scale(1.1);
+        }
+
+        .character-option img, .villain-option img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+        }
+
+        .slot-number {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: rgba(255, 0, 60, 0.8);
+            color: black;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 0.8vw;
+            font-weight: bold;
+        }
+
+        /* Controles para dispositivos móveis */
+        #mobileControls {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 5;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 20px;
+        }
+
+        .mobile-btn {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(255, 0, 60, 0.3);
+            border: 2px solid #ff003c;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        @media (max-width: 768px) {
+            #mobileControls {
+                display: flex;
+            }
+            
+            #instructions {
+                bottom: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="score">Pontuação: 0</div>
+        <div id="lives">Vidas: 3</div>
+        
+        <div id="startScreen" class="screen">
+            <h1>FUGA SOMBRIA</h1>
+            <p>Fuja do vilão e desvie dos obstáculos em uma corrida aterrorizante!</p>
+            <button onclick="showCharacterSelection()">SELECIONAR PERSONAGENS</button>
+            <button onclick="startGameWithDefaults()">JOGAR COM PADRÕES</button>
+            
+            <div id="instructions">
+                Use SETAS ou WASD para controlar | ←/A: Esquerda | →/D: Direita | ↑/W: Pular | ↓/S: Abaixar
+            </div>
+        </div>
+        
+        <div id="characterSelectionScreen" class="screen">
+            <h1>SELECIONE SEUS PERSONAGENS</h1>
+            
+            <div class="selection-container">
+                <div class="selection-box">
+                    <h2>PERSONAGEM</h2>
+                    <div class="character-options">
+                        <div class="character-option selected" onclick="selectCharacter('personagem1')">
+                            <img src="1.png" alt="Personagem 1">
+                            <div class="slot-number">1</div>
+                        </div>
+                        <div class="character-option" onclick="selectCharacter('personagem2')">
+                            <img src="2.png" alt="Personagem 2">
+                            <div class="slot-number">2</div>
+                        </div>
+                        <div class="character-option" onclick="selectCharacter('personagem3')">
+                            <img src="3.png" alt="Personagem 3">
+                            <div class="slot-number">3</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="selection-box">
+                    <h2>VILÃO</h2>
+                    <div class="villain-options">
+                        <div class="villain-option selected" onclick="selectVillain('vilao1')">
+                            <img src="vilao.png" alt="Vilão 1">
+                            <div class="slot-number">1</div>
+                        </div>
+                        <div class="villain-option" onclick="selectVillain('vilao2')">
+                            <img src="vilao2.png" alt="Vilão 2">
+                            <div class="slot-number">2</div>
+                        </div>
+                        <div class="villain-option" onclick="selectVillain('vilao3')">
+                            <img src="vilao 3.png" alt="Vilão 3">
+                            <div class="slot-number">3</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="startGame()">INICIAR JOGO</button>
+            <button onclick="showStartScreen()">VOLTAR</button>
+        </div>
+        
+        <div id="gameOverScreen" class="screen">
+            <h1>GAME OVER</h1>
+            <p id="finalScore">Pontuação: 0</p>
+            <p>O vilão te alcançou!</p>
+            <button onclick="restartGame()">JOGAR NOVAMENTE</button>
+            <button onclick="showCharacterSelection()">SELECIONAR PERSONAGENS</button>
+        </div>
+
+        <!-- Controles móveis -->
+        <div id="mobileControls">
+            <div class="control-group">
+                <div class="mobile-btn" id="leftBtn">←</div>
+                <div class="mobile-btn" id="rightBtn">→</div>
+            </div>
+            <div class="control-group">
+                <div class="mobile-btn" id="upBtn">↑</div>
+                <div class="mobile-btn" id="downBtn">↓</div>
+            </div>
+        </div>
+    </div>
+
+    <audio id="backgroundMusic" loop>
+        <source src="Melhor Música de fundo para videos de terror - Música de terror - Eu Tô Com Medo (youtube).mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Configurações do jogo
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const characterSelectionScreen = document.getElementById('characterSelectionScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const scoreElement = document.getElementById('score');
+        const finalScoreElement = document.getElementById('finalScore');
+        const livesElement = document.getElementById('lives');
+        const backgroundMusic = document.getElementById('backgroundMusic');
+
+        // Ajustar canvas para tela cheia
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Variáveis do jogo
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let gameSpeed = 5;
+        let gravity = 0.5;
+        let jumpStrength = -15;
+
+        // Controles
+        let keys = {
+            left: false,
+            right: false,
+            up: false,
+            down: false
+        };
+
+        // Seleção de personagens
+        let selectedCharacter = 'personagem1';
+        let selectedVillain = 'vilao1';
+
+        // URLs das imagens - usando placeholders online
+        const characterImages = {
+            personagem1: '1.png',
+            personagem2: '2.png',
+            personagem3: '3.png'
+        };
+
+        const villainImages = {
+            vilao1: 'vilao.png',
+            vilao2: 'vilao2.png',
+            vilao3: 'vilao 3.png'
+        };
+
+        // Player
+        const player = {
+            x: 100,
+            y: 0,
+            width: 80,
+            height: 120,
+            velocityY: 0,
+            velocityX: 0,
+            speed: 7,
+            jumping: false,
+            ducking: false,
+            normalHeight: 120,
+            duckHeight: 60,
+            facing: 'right', // Direção do personagem
+            image: new Image(),
+            // Variáveis para pulo duplo
+            canDoubleJump: false,
+            hasDoubleJumped: false,
+            jumpCount: 0
+        };
+
+        // Vilão perseguidor
+        const villain = {
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 140,
+            speed: 3,
+            image: new Image()
+        };
+
+        // Obstáculos
+        let obstacles = [];
+        let obstacleTimer = 0;
+
+        // Funções de navegação entre telas
+        function showStartScreen() {
+            startScreen.style.display = 'flex';
+            characterSelectionScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+        }
+
+        function showCharacterSelection() {
+            startScreen.style.display = 'none';
+            characterSelectionScreen.style.display = 'flex';
+            gameOverScreen.style.display = 'none';
+        }
+
+        function selectCharacter(character) {
+            selectedCharacter = character;
+            document.querySelectorAll('.character-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+        }
+
+        function selectVillain(villainType) {
+            selectedVillain = villainType;
+            document.querySelectorAll('.villain-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+        }
+
+        // Função para tocar música
+        function playBackgroundMusic() {
+            backgroundMusic.volume = 0.3;
+            // Tentar tocar a música
+            const playPromise = backgroundMusic.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    console.log('Música iniciada com sucesso');
+                }).catch(error => {
+                    console.log('Autoplay bloqueado, tentando interação do usuário:', error);
+                    // Adicionar evento de clique para iniciar música
+                    document.addEventListener('click', function startMusicOnClick() {
+                        backgroundMusic.play();
+                        document.removeEventListener('click', startMusicOnClick);
+                    });
+                });
+            }
+        }
+
+        // Funções do jogo
+        function startGame() {
+            startScreen.style.display = 'none';
+            characterSelectionScreen.style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            lives = 3;
+            obstacles = [];
+            gameSpeed = 5;
+            
+            // Inicializar player
+            player.x = canvas.width / 4;
+            player.y = canvas.height - 200;
+            player.height = player.normalHeight;
+            player.jumping = false;
+            player.ducking = false;
+            player.velocityY = 0;
+            player.velocityX = 0;
+            player.facing = 'right';
+            // Resetar pulo duplo
+            player.canDoubleJump = false;
+            player.hasDoubleJumped = false;
+            player.jumpCount = 0;
+            
+            // Carregar imagem do personagem
+            player.image = new Image();
+            player.image.onload = function() {
+                console.log('Imagem do personagem carregada');
+            };
+            player.image.onerror = function() {
+                console.log('Erro ao carregar imagem do personagem');
+                createPlayerPlaceholder();
+            };
+            player.image.src = characterImages[selectedCharacter];
+            
+            // Inicializar vilão - agora começa atrás do jogador
+            villain.x = -300;
+            villain.y = canvas.height - 200;
+            villain.speed = 3;
+            
+            // Carregar imagem do vilão
+            villain.image = new Image();
+            villain.image.onload = function() {
+                console.log('Imagem do vilão carregada');
+            };
+            villain.image.onerror = function() {
+                console.log('Erro ao carregar imagem do vilão');
+                createVillainPlaceholder();
+            };
+            villain.image.src = villainImages[selectedVillain];
+            
+            scoreElement.textContent = `Pontuação: ${score}`;
+            livesElement.textContent = `Vidas: ${lives}`;
+            
+            // Iniciar música de fundo
+            playBackgroundMusic();
+            
+            gameLoop();
+        }
+
+        // Criar placeholders se as imagens não carregarem
+        function createPlayerPlaceholder() {
+            const canvas = document.createElement('canvas');
+            canvas.width = player.width;
+            canvas.height = player.normalHeight;
+            const ctx = canvas.getContext('2d');
+            
+            // Corpo
+            ctx.fillStyle = '#4000ff';
+            ctx.fillRect(0, 0, player.width, player.normalHeight);
+            
+            // Detalhes
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(20, 30, 15, 15); // Olho esquerdo
+            ctx.fillRect(45, 30, 15, 15); // Olho direito
+            
+            player.image = canvas;
+        }
+
+        function createVillainPlaceholder() {
+            const canvas = document.createElement('canvas');
+            canvas.width = villain.width;
+            canvas.height = villain.height;
+            const ctx = canvas.getContext('2d');
+            
+            // Corpo
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(0, 0, villain.width, villain.height);
+            
+            // Detalhes
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(25, 40, 20, 20); // Olho esquerdo
+            ctx.fillRect(55, 40, 20, 20); // Olho direito
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(30, 80, 40, 10); // Boca
+            
+            villain.image = canvas;
+        }
+
+        function startGameWithDefaults() {
+            selectedCharacter = 'personagem1';
+            selectedVillain = 'vilao1';
+            startGame();
+        }
+
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            finalScoreElement.textContent = `Pontuação: ${score}`;
+            gameOverScreen.style.display = 'flex';
+            
+            // Parar música
+            backgroundMusic.pause();
+            backgroundMusic.currentTime = 0;
+        }
+
+        function updatePlayer() {
+            // Movimento horizontal
+            if (keys.left) {
+                player.velocityX = -player.speed;
+                player.facing = 'left';
+            } else if (keys.right) {
+                player.velocityX = player.speed;
+                player.facing = 'right';
+            } else {
+                player.velocityX = 0;
+            }
+            
+            // Aplicar movimento horizontal
+            player.x += player.velocityX;
+            
+            // Limitar movimento dentro da tela
+            if (player.x < 0) {
+                player.x = 0;
+            }
+            if (player.x + player.width > canvas.width) {
+                player.x = canvas.width - player.width;
+            }
+            
+            // Aplicar gravidade
+            if (player.jumping) {
+                player.velocityY += gravity;
+                player.y += player.velocityY;
+                
+                // Verificar se atingiu o chão
+                if (player.y >= canvas.height - 200) {
+                    player.y = canvas.height - 200;
+                    player.jumping = false;
+                    player.velocityY = 0;
+                    // Resetar pulo duplo quando tocar no chão
+                    player.canDoubleJump = false;
+                    player.hasDoubleJumped = false;
+                    player.jumpCount = 0;
+                }
+            }
+        }
+
+        // Função para pulo duplo
+        function handleJump() {
+            if (!player.jumping) {
+                // Primeiro pulo
+                player.jumping = true;
+                player.velocityY = jumpStrength;
+                player.canDoubleJump = true;
+                player.jumpCount = 1;
+            } else if (player.canDoubleJump && !player.hasDoubleJumped) {
+                // Segundo pulo (pulo duplo)
+                player.velocityY = jumpStrength;
+                player.canDoubleJump = false;
+                player.hasDoubleJumped = true;
+                player.jumpCount = 2;
+            }
+        }
+
+        function updateVillain() {
+            // Vilão persegue o jogador
+            let directionX = player.x - villain.x;
+            let directionY = player.y - villain.y;
+            let distance = Math.sqrt(directionX * directionX + directionY * directionY);
+            
+            // Normalizar direção
+            if (distance > 0) {
+                directionX /= distance;
+                directionY /= distance;
+            }
+            
+            // Mover vilão em direção ao jogador
+            villain.x += directionX * villain.speed;
+            villain.y += directionY * villain.speed * 0.5; // Movimento vertical mais lento
+            
+            // Aumentar velocidade do vilão com o tempo
+            if (score > 10) villain.speed = 3.5;
+            if (score > 20) villain.speed = 4;
+            if (score > 30) villain.speed = 4.5;
+        }
+
+        function checkCollisions() {
+            const playerRect = {
+                x: player.x,
+                y: player.y,
+                width: player.width,
+                height: player.height
+            };
+            
+            // Verificar colisão com vilão
+            const villainRect = {
+                x: villain.x,
+                y: villain.y,
+                width: villain.width,
+                height: villain.height
+            };
+            
+            // Colisão com vilão
+            if (playerRect.x < villainRect.x + villainRect.width &&
+                playerRect.x + playerRect.width > villainRect.x &&
+                playerRect.y < villainRect.y + villainRect.height &&
+                playerRect.y + playerRect.height > villainRect.y) {
+                return true;
+            }
+            
+            // Verificar colisão com obstáculos
+            for (let obstacle of obstacles) {
+                const obstacleRect = {
+                    x: obstacle.x,
+                    y: obstacle.y,
+                    width: obstacle.width,
+                    height: obstacle.height
+                };
+                
+                if (playerRect.x < obstacleRect.x + obstacleRect.width &&
+                    playerRect.x + playerRect.width > obstacleRect.x &&
+                    playerRect.y < obstacleRect.y + obstacleRect.height &&
+                    playerRect.y + playerRect.height > obstacleRect.y) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function loseLife() {
+            lives--;
+            livesElement.textContent = `Vidas: ${lives}`;
+            
+            // Reposicionar vilão
+            villain.x = -300;
+            
+            // Remover todos os obstáculos
+            obstacles = [];
+            
+            if (lives <= 0) {
+                gameOver();
+            }
+        }
+
+        function createObstacle() {
+            const type = Math.random() > 0.5 ? 'high' : 'low';
+            const obstacle = {
+                x: canvas.width,
+                type: type,
+                width: 60,
+                height: type === 'high' ? 100 : 50,
+                y: type === 'high' ? canvas.height - 200 : canvas.height - 150
+            };
+            obstacles.push(obstacle);
+        }
+
+        function updateObstacles() {
+            obstacleTimer++;
+            if (obstacleTimer > 120) {
+                createObstacle();
+                obstacleTimer = 0;
+            }
+            
+            // Atualizar posição dos obstáculos
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].x -= gameSpeed;
+                
+                // Remover obstáculos que saíram da tela
+                if (obstacles[i].x + obstacles[i].width < 0) {
+                    obstacles.splice(i, 1);
+                    score++;
+                    scoreElement.textContent = `Pontuação: ${score}`;
+                    
+                    // Aumentar velocidade do jogo
+                    if (score % 5 === 0) {
+                        gameSpeed += 0.3;
+                    }
+                }
+            }
+        }
+
+        function drawBackground() {
+            // Céu noturno
+            ctx.fillStyle = '#0a0a14';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Estrelas
+            ctx.fillStyle = 'white';
+            for (let i = 0; i < 100; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height * 0.7;
+                const size = Math.random() * 2;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Lua
+            ctx.fillStyle = '#ff003c';
+            ctx.beginPath();
+            ctx.arc(canvas.width - 100, 100, 40, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Chão
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
+            
+            // Linhas no chão
+            ctx.fillStyle = '#ff003c';
+            for (let i = 0; i < canvas.width; i += 100) {
+                ctx.fillRect(i, canvas.height - 50, 50, 5);
+            }
+        }
+
+        function drawPlayer() {
+            // Desenhar personagem virado para a direção correta
+            if (player.facing === 'right') {
+                ctx.drawImage(player.image, player.x, player.y, player.width, player.height);
+            } else {
+                // Espelhar a imagem quando virado para esquerda
+                ctx.save();
+                ctx.scale(-1, 1);
+                ctx.drawImage(player.image, -player.x - player.width, player.y, player.width, player.height);
+                ctx.restore();
+            }
+            
+            // Indicador visual do pulo duplo (opcional)
+            if (player.canDoubleJump && !player.hasDoubleJumped) {
+                ctx.fillStyle = '#00ffff';
+                ctx.beginPath();
+                ctx.arc(player.x + player.width/2, player.y - 10, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawVillain() {
+            ctx.drawImage(villain.image, villain.x, villain.y, villain.width, villain.height);
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = '#00ff40';
+            for (let obstacle of obstacles) {
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            }
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            // Limpar canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Atualizar
+            updatePlayer();
+            updateVillain();
+            updateObstacles();
+            
+            // Verificar colisões
+            if (checkCollisions()) {
+                loseLife();
+            }
+            
+            // Desenhar
+            drawBackground();
+            drawObstacles();
+            drawPlayer();
+            drawVillain();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Controles de teclado
+        document.addEventListener('keydown', function(event) {
+            if (!gameRunning) return;
+            
+            switch(event.key) {
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    keys.left = true;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    keys.right = true;
+                    break;
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (!player.ducking) {
+                        handleJump();
+                        keys.up = true;
+                    }
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (!player.jumping) {
+                        player.ducking = true;
+                        player.height = player.duckHeight;
+                        player.y = canvas.height - 140;
+                        keys.down = true;
+                    }
+                    break;
+            }
+        });
+
+        document.addEventListener('keyup', function(event) {
+            if (!gameRunning) return;
+            
+            switch(event.key) {
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    keys.left = false;
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    keys.right = false;
+                    break;
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    keys.up = false;
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    player.ducking = false;
+                    player.height = player.normalHeight;
+                    player.y = canvas.height - 200;
+                    keys.down = false;
+                    break;
+            }
+        });
+
+        // Controles para dispositivos móveis
+        function setupMobileControls() {
+            const leftBtn = document.getElementById('leftBtn');
+            const rightBtn = document.getElementById('rightBtn');
+            const upBtn = document.getElementById('upBtn');
+            const downBtn = document.getElementById('downBtn');
+            
+            // Eventos de toque para movimento esquerdo
+            leftBtn.addEventListener('touchstart', () => keys.left = true);
+            leftBtn.addEventListener('touchend', () => keys.left = false);
+            
+            // Eventos de toque para movimento direito
+            rightBtn.addEventListener('touchstart', () => keys.right = true);
+            rightBtn.addEventListener('touchend', () => keys.right = false);
+            
+            // Eventos de toque para pular (com pulo duplo)
+            upBtn.addEventListener('touchstart', () => {
+                if (!player.ducking) {
+                    handleJump();
+                }
+            });
+            
+            // Eventos de toque para abaixar
+            downBtn.addEventListener('touchstart', () => {
+                if (!player.jumping) {
+                    player.ducking = true;
+                    player.height = player.duckHeight;
+                    player.y = canvas.height - 140;
+                }
+            });
+            
+            downBtn.addEventListener('touchend', () => {
+                player.ducking = false;
+                player.height = player.normalHeight;
+                player.y = canvas.height - 200;
+            });
+        }
+
+        // Inicializar controles móveis
+        setupMobileControls();
+
+        // Inicializar
+        scoreElement.textContent = `Pontuação: ${score}`;
+        livesElement.textContent = `Vidas: ${lives}`;
+
+        // Atualizar instruções para incluir pulo duplo
+        document.getElementById('instructions').textContent = 
+            'Use SETAS ou WASD para controlar | ←/A: Esquerda | →/D: Direita | ↑/W: Pular (Duplo) | ↓/S: Abaixar';
+    </script>
+</body>
+</html>
